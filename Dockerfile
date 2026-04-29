@@ -1,7 +1,7 @@
 # --------------------------------------------
 # Stage 1: CUDA-independent base with Python, tools
 # --------------------------------------------
-FROM ubuntu:24.04 as base-env
+FROM ubuntu:24.04 AS base-env
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=Asia/Seoul
@@ -10,22 +10,23 @@ RUN apt-get update && apt-get install -y \
     tzdata gnupg git curl wget zip vim sudo tmux \
     make ninja-build g++ build-essential checkinstall \
     libssl-dev libsqlite3-dev libncursesw5-dev tk-dev \
-    libgdbm-dev libc6-dev libbz2-dev libreadline-dev libffi-dev \
-    liblzma-dev libgdm-dev zlib1g-dev \
+    libgdbm-dev libgdbm-compat-dev libc6-dev libbz2-dev libreadline-dev libffi-dev \
+    liblzma-dev libgdm-dev zlib1g-dev libnss3-dev \
     swig libblas-dev liblapack-dev libatlas-base-dev libgflags-dev \
-    language-pack-en && \
+    language-pack-en tar && \
     ln -fs /usr/share/zoneinfo/$TZ /etc/localtime && \
     echo $TZ > /etc/timezone && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Build Python 3.13
+# Build latest Python 3.13 patch (flash-attn has no cp314 wheels yet)
 WORKDIR /usr/src
-RUN curl -O https://www.python.org/ftp/python/3.13.4/Python-3.13.4.tgz && \
-    tar -xvf Python-3.13.4.tgz && \
-    cd Python-3.13.4 && \
+RUN PYTHON_VERSION=$(curl -s https://www.python.org/ftp/python/ | grep -oP '3\.13\.\d+' | sort -V | tail -1) && \
+    curl -O https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tgz && \
+    tar -xvf Python-${PYTHON_VERSION}.tgz && \
+    cd Python-${PYTHON_VERSION} && \
     ./configure --enable-optimizations && \
-    make -j$(nproc) && make altinstall && \
-    cd .. && rm -rf Python-3.13.4 Python-3.13.4.tgz
+    make -j"$(nproc)" && make altinstall && \
+    cd .. && rm -rf Python-${PYTHON_VERSION} Python-${PYTHON_VERSION}.tgz
 
 # Set Python alternatives
 RUN update-alternatives --install /usr/bin/python python /usr/local/bin/python3.13 1 && \
@@ -33,6 +34,9 @@ RUN update-alternatives --install /usr/bin/python python /usr/local/bin/python3.
     python3.13 -m ensurepip && \
     python3.13 -m pip install --upgrade pip setuptools numpy && \
     python3.13 -m pip cache purge
+
+# Set pip to python3.13
+RUN ln -s /usr/local/bin/pip3.13 /usr/bin/pip
 
 # --------------------------------------------
 # Stage 2: Final image with CUDA + FAISS
