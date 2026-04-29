@@ -1,5 +1,5 @@
 torch
-transformers==4.51.3 # There is a bug in the latest version of transformers with the calflops library
+transformers==4.51.3 # Pinned: newer transformers conflict with calflops; revisit when calflops upgrades.
 sentencepiece
 h5py
 nltk

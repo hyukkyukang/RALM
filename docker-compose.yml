@@ -20,7 +20,7 @@ services:
       volumes:
         - /etc/timezone:/etc/timezone:ro
         - ./:/home/user/RALM
-        - /DATA_2tb:/mnt
+        - /mnt/ex-disk-1/hyukkyukang:/mnt/ex-disk-1/hyukkyukang
       working_dir: /home/user/RALM
 
       command: |
